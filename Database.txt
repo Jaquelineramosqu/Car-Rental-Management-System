@@ -1,0 +1,305 @@
+Create table Cars (
+  CarID INTEGER NOT NULL PRIMARY KEY, 
+  Brand VARCHAR (155) NOT NULL, 
+  Model VARCHAR (155) NOT NULL, 
+  Year INTEGER , 
+  DailyPrice NUMERIC(4,2) NOT NULL
+);
+
+CREATE TABLE Customers (
+  CustomerID INTEGER NOT NULL PRIMARY KEY, 
+  FullName VARCHAR(100) NOT NULL, 
+  Email VARCHAR(100) NOT NULL, 
+  Phone INTEGER not NULL
+);
+DROP TABLE Rentals
+CREATE TABLE Rentals (
+  RentalID INTEGER NOT NULL PRIMARY KEY, 
+  CarID INTEGER NOT NULL, 
+  CustomerID INTEGER NOT NULL, 
+  StartDate DATETIME NOT NULL, 
+  EndDate DATETIME NOT NULL, 
+  TotalCost NUMERIC (5,2) NOT NULL,
+FOREIGN KEY (CarID) REFERENCES Cars (CarID)
+FOREIGN KEY (CustomerID) REFERENCES Customers (CustomerID)
+  );
+  
+--PART 2
+INSERT INTO Cars ( CarID, Brand, Model, Year, DailyPrice )
+VALUES  (1, 'Toyota' , 'Hilux', 2025, 250),
+        (2, 'Honda' , 'Accord', 2020, 150),
+        (3, 'Toyota' , 'Camry', 2025, 220),
+        (4, 'Nissan' , 'Sentra', 2022, 200),
+        (5, 'Toyota' , 'Corolla', 2025, 210),
+        (6, 'Nissan' , 'Qashqai', 2022, 200),
+        (7, 'Honda' , 'CR-V', 2021, 280);
+
+INSERT INTO Customers (CustomerID, FullName, Email, Phone)
+VALUES (1, 'Sara Loza' , 'saral@gmail.com', 3884421589),
+        (2, 'Juana Matos' , 'juamat@gmail.com', 3546892546),
+        (3, 'Huseyin Arcos' , 'Huseyin.a@gmail.com', 3251254695),
+        (4, 'Nadia Jara' , 'nadiaja@gmail.com', 3251645984),
+        (5, 'Sandra Janampa' , 'sandaja@gmail.com', 3218546958),
+        (6, 'Nilson Huayhua' , 'nhuayhua@gmail.com', 3652147854);
+        
+INSERT INTO Rentals (RentalID, CarID, CustomerID, StartDate, EndDate, TotalCost)
+VALUES 
+    (1, 1, 3, '2025-05-02', '2025-05-24', 5750.00), 
+    (2, 2, 4, '2025-10-01', '2025-10-03', 450.00),
+    (3, 3, 5, '2025-10-13', '2025-10-17', 880.00),
+    (4, 2, 2, '2025-10-04', '2025-10-08', 600.00),
+    (5, 5, 1, '2025-09-04', '2025-09-14', 2100.00),
+    (6, 4, 6, '2025-08-14', '2025-08-18', 800.00),
+    (7, 6, 5, '2025-08-15', '2025-08-23', 1600.00),
+    (8, 7, 1, '2025-08-14', '2025-08-17', 840.00),
+    (9, 4, 6, '2025-08-02', '2025-08-12', 2000.00),
+    (10, 5, 1, '2025-08-02', '2025-08-12', 2100.00);
+        
+---------------------------------------        
+ --SELECT Queries (25 min)
+ -----------------------------------------
+--1. List all cars sorted by DailyPrice descending.
+
+SELECT CarID,
+       dailyprice
+FROM Cars 
+GROUP by dailyprice 
+order by dailyprice desc;
+
+--2. Show all customers whose name contains 'a'.
+SELECT*from Customers
+WHERE fullname LIKE '%a%';
+
+--3. Display all rentals with StartDate in the last 30 days     
+SELECT * FROM Rentals
+WHERE StartDate >= date('now', '-30 days') 
+ORDER BY StartDate DESC;
+
+---------------------------------------------------------------
+--Part 4 — WHERE Filtering + Comparison + Logic (20 min)
+---------------------------------------------------------------
+--1. Cars older than 2018.
+SELECT*from Cars 
+where year < 2018;
+
+--2. Customers with phone numbers starting with '604'.
+SELECT*from Customers
+WHERE phone like '%604%';
+
+--3. Rentals longer than 5 days.
+SELECT 
+      enddate - startdate as Rental_longe
+from Rentals
+WHERE Rental_longer > 5; 
+
+--4. Cars with price between 50 and 100
+SELECT carid, dailyprice
+from Cars 
+WHERE dailyprice BETWEEN 50 and 100;
+-------------------------------------------
+--Part 5 — INNER & LEFT JOIN (35 min)
+-----------------------------
+--1. List all rentals with car & customer details.
+SELECT r.RentalID,
+       c_r.Brand,
+       c_r.Model,
+       c.FullName,
+       c.Email,
+       r.StartDate,
+       r.EndDate,
+       r.TotalCost
+FROM Rentals r
+left join Customers c on c.CustomerID = r.CustomerID
+LEFT join Cars c_r on c_r.CarID  = r.CarID;
+
+--2. Show cars that have never been rented (LEFT JOIN).
+SELECT c_r.CarID,
+       c_r.Brand,
+       c_r.Model,
+       c_r.Year,
+       r.RentalID
+FROM Cars c_r
+LEFT join Rentals r on r.CarID = c_r.CarID
+WHERE r.RentalID is NULL;
+
+--3. List customers who rented cars priced over 80/day
+
+SELECT DISTINCT 
+       c.FullName,
+       c.Email,
+       c.Phone
+FROM Customers c
+join Rentals r on r.CustomerID = c.CustomerID
+join Cars c_r on c_r.CarID = r.CarID
+WHERE c_r.DailyPrice> 80;
+        
+--------------------------------------------------------
+--6. Aggregate Functions (SUM, COUNT, AVG) (30 min)
+--------------------------------------------------------
+--1. Count total rentals.
+SELECT 
+COUNT(rentalid) as total_Rentals
+FROM Rentals;
+--2. Average rental duration.
+SELECT AVG(DATEDIFF(day, StartDate, EndDate)) AS AverageDurationDays 
+FROM Rentals;
+--3. Total revenue generated.
+SELECT sum(totalcost)
+from Rentals;
+--4. Count rentals per customer.
+SELECT customerid,
+       COUNT(rentalid) as Total_rentals
+from Rentals r
+GROUP by customerid
+order by Total_rentals DESC;
+--------------------------------------------------------
+--Part 7 — GROUP BY + HAVING (25 min)
+--------------------------------------------------------
+--1. Total revenue per customer.
+SELECT customerid,
+       sum(totalcost) as totalrevenue_customer
+from Rentals
+GROUP by customerid
+order by totalrevenue_customer DESC;
+--2. Customers with more than 2 rentals.
+SELECT customerid,
+       COUNT(rentalid) as total_rentals
+from Rentals 
+GROUP by customerid
+HAVING COUNT(rentalid) > 2
+ORDER by total_rentals DESC;
+
+--3. Cars that generated over 500 total income.
+SELECT carid,
+       sum(totalcost) as total_income
+from Rentals
+GROUP by carid
+HAVING sum(totalcost) > 500
+order by total_income DESC;
+--------------------------------------------------------
+--Part 8 — UNION (15 min)
+--------------------------------------------------------
+--1. Create a list that returns:
+--All customer emails
+--All car brands
+--in one combined column using UNION.
+SELECT email
+FROM Customers
+UNION
+SELECT brand
+from Cars;
+--------------------------------------------------------
+--Part 9 — SQL Functions (30 min)
+--------------------------------------------------------
+--1. UPPER() → customer names
+SELECT upper(fullname)
+FROM Customers;
+--2. LENGTH() → car model names
+SELECT length(model)
+from Cars;
+--3. DATE calculations → rental length
+SELECT
+    RentalID,
+    StartDate,
+    EndDate,
+    (JULIANDAY(EndDate) - JULIANDAY(StartDate)) AS RentalDurationDays
+FROM
+    Rentals;
+--4. ROUND() → average rental income rounded to 2 decimals
+SELECT
+    ROUND(AVG(TotalCost), 2) AS AverageRentalIncomeRounded
+FROM
+    Rentals;
+--------------------------------------------------------
+--Part 10 — Advanced JOIN Practice (30 min)
+--------------------------------------------------------
+--1. SELF JOIN: customers who share the same email domain.
+SELECT
+    C1.FullName AS Customer1,
+    C2.FullName AS Customer2,
+    SUBSTR(C1.Email, INSTR(C1.Email, '@') + 1) AS SharedDomain
+FROM
+    Customers C1
+JOIN 
+    Customers C2 ON SUBSTR(C1.Email, INSTR(C1.Email, '@') + 1) = SUBSTR(C2.Email, INSTR(C2.Email, '@') + 1)
+                AND C1.CustomerID < C2.CustomerID;
+--2. CROSS JOIN: show all possible car/customer combinations.
+SELECT
+    C.FullName AS CustomerName,
+    CR.Brand AS CarBrand,
+    CR.Model AS CarModel
+FROM
+    Customers C
+CROSS JOIN
+    Cars CR
+ORDER BY
+    C.FullName, CR.Brand;
+--3. Multi-table JOIN: Rentals + Cars + Customers with calculated rental duration.
+SELECT
+    R.RentalID,
+    C.FullName AS CustomerName,
+    CR.Brand,
+    CR.Model,
+    R.StartDate,
+    R.EndDate,
+    R.TotalCost,
+    (JULIANDAY(R.EndDate) - JULIANDAY(R.StartDate)) AS RentalDurationDays
+FROM
+    Rentals R
+JOIN
+    Customers C ON R.CustomerID = C.CustomerID
+JOIN
+    Cars CR ON R.CarID = CR.CarID
+ORDER BY
+    R.RentalID;
+--------------------------------------------------------
+--Part 11 — Challenge Tasks (40 min)
+--------------------------------------------------------
+--1. Find the most rented car.
+SELECT carid,
+       COUNT(*)  as totalrent
+from Rentals
+GROUP by carid
+ORDER by totalrent DESC
+LIMIT 1;
+--2. Find customers who generated the highest revenue.
+SELECT c.FullName,
+       sum(totalcost) as total_of_customer
+from Rentals r 
+LEFT JOIN Customers C ON r.CustomerID = C.CustomerID
+GROUP by c.CustomerID, c.FullName
+order by total_of_customer DESC
+limit 5;
+--3. List all rentals where the car model name contains the same letter twice.
+SELECT 
+    r.RentalID,
+    c.Brand,
+    c.Model
+FROM 
+    Rentals r
+JOIN 
+    Cars c ON r.CarID = c.CarID
+WHERE 
+    c.Model LIKE '%ee%' 
+    OR c.Model LIKE '%oo%' 
+    OR c.Model LIKE '%ll%'
+    OR c.Model LIKE '%ss%';
+--4. Create a view: ActiveRentalsView listing rentals where EndDate >= today.
+CREATE VIEW ActiveRentalsView AS
+SELECT * from Rentals r
+WHERE EndDate >=CURRENT_DATE;
+--5. Create a summary table with aggregated statistics (manually computed using INSERT)
+CREATE TABLE RentalSummary (
+    customerid INTEGER PRIMARY KEY,
+    TotalRentals INTEGER,
+    TotalRevenue NUMERIC(7, 2),
+    AverageDurationDays NUMERIC(5, 2),
+FOREIGN key (customerid) REFERENCES Customers(customerid)
+);
+INSERT INTO RentalSummary (customerid, TotalRentals, TotalRevenue, AverageDurationDays)
+SELECT customerid, 
+       COUNT (rentalid),
+       sum(totalcost),
+       avg((JULIANDAY(R.EndDate) - JULIANDAY(R.StartDate)))
+from Rentals r
+GROUP by customerid;
